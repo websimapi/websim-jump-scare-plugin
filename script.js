@@ -20,7 +20,8 @@ const jumpscareContainer = document.getElementById('jumpscareContainer');
 let watchUrls = loadWatchUrls();
 let isDragging = false;
 let dragOffset = { x: 0, y: 0 };
-let lastTap = 0;
+let touchStartTime = 0;
+let touchStartPosition = { x: 0, y: 0 };
 
 // Load position
 const savedPosition = localStorage.getItem(POSITION_KEY);
@@ -54,16 +55,11 @@ function saveWatchUrls() {
 
 function handleTouchStart(e) {
   e.preventDefault();
-  const currentTime = new Date().getTime();
-  const tapLength = currentTime - lastTap;
-  
-  if (tapLength < 500 && tapLength > 0) {
-    // Double tap detected
-    toggleContent(e);
-    return;
-  }
-  lastTap = currentTime;
-  
+  touchStartTime = Date.now();
+  touchStartPosition = {
+    x: e.touches[0].clientX,
+    y: e.touches[0].clientY
+  };
   startDragging(e);
 }
 
@@ -73,6 +69,23 @@ function handleTouchMove(e) {
 }
 
 function handleTouchEnd(e) {
+  const touchEndTime = Date.now();
+  const touchDuration = touchEndTime - touchStartTime;
+  const touchEndPosition = {
+    x: e.changedTouches[0].clientX,
+    y: e.changedTouches[0].clientY
+  };
+  
+  const distance = Math.hypot(
+    touchEndPosition.x - touchStartPosition.x,
+    touchEndPosition.y - touchStartPosition.y
+  );
+
+  // If the touch was short and didn't move much, consider it a tap
+  if (touchDuration < 200 && distance < 10) {
+    toggleContent(e);
+  }
+  
   stopDragging();
 }
 
